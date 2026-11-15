@@ -6,6 +6,8 @@ import sharp from 'sharp';
 import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { FakeJwtAuthGuard } from './fake-jwt-auth.guard';
+import { FakeFoodCatalogRepository } from './fake-food-catalog.repository';
+import { FoodCatalogRepository } from 'src/food-catalog/food-catalog.repository';
 import { FoodRecognitionService } from 'src/food-recognition/food-recognition.service';
 import { FoodIdentification } from 'src/food-recognition/dto/food-identification.dto';
 import { NutritionAnalysisResult } from 'src/nutrition/nutrition-calculation.service';
@@ -17,6 +19,7 @@ import { NutritionAnalysisResult } from 'src/nutrition/nutrition-calculation.ser
  * cálculo nutricional reales) y mockean SOLO las fronteras externas:
  * - Gemini (FoodRecognitionService)
  * - USDA (fetch global)
+ * - Supabase (FoodCatalogRepository → FakeFoodCatalogRepository en memoria)
  * - Auth (JwtAuthGuard → FakeJwtAuthGuard, ver auth.e2e-spec.ts)
  */
 describe('FoodAnalysisController (e2e)', () => {
@@ -109,6 +112,8 @@ describe('FoodAnalysisController (e2e)', () => {
     })
       .overrideProvider(JwtAuthGuard)
       .useClass(FakeJwtAuthGuard)
+      .overrideProvider(FoodCatalogRepository)
+      .useValue(new FakeFoodCatalogRepository())
       .overrideProvider(FoodRecognitionService)
       .useValue({ identifyFoods: identifyFoodsMock })
       .compile();
@@ -192,6 +197,42 @@ describe('FoodAnalysisController (e2e)', () => {
         fat: 11,
       },
     });
+  });
+
+  it('cachea el alimento: la segunda foto no vuelve a consultar la USDA', async () => {
+    identification = {
+      foods: [
+        {
+          name: 'Arroz',
+          usdaQuery: 'rice cooked',
+          estimatedGrams: 100,
+          confidence: 0.8,
+        },
+      ],
+    };
+
+    const analyze = async (): Promise<NutritionAnalysisResult> => {
+      const res = await request(app.getHttpServer())
+        .post('/food-analysis')
+        .attach('image', await jpegImage(), {
+          filename: 'plato.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(200);
+      return res.body as NutritionAnalysisResult;
+    };
+
+    const first = await analyze();
+    const usdaCallsAfterFirst = usdaFetchMock.mock.calls.length;
+    expect(usdaCallsAfterFirst).toBeGreaterThan(0);
+
+    // Gemini devuelve la misma query escrita de otra forma: misma clave
+    identification.foods[0].usdaQuery = ' Rice, COOKED ';
+    const second = await analyze();
+
+    expect(usdaFetchMock.mock.calls).toHaveLength(usdaCallsAfterFirst);
+    expect(second).toEqual(first);
+    expect(second.foods[0].fdcId).toBe(20444);
   });
 
   it('usa el fallback Atwater cuando la USDA no trae Energía', async () => {

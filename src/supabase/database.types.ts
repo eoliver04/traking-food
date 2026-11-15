@@ -356,6 +356,7 @@ export type Database = {
           protein: number;
         }[];
       };
+      increment_query_hit: { Args: { p_query: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

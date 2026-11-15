@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { FoodCatalogService } from 'src/food-catalog/food-catalog.service';
 import { FoodRecognitionService } from 'src/food-recognition/food-recognition.service';
 import {
   NutritionCalculationService,
   NutritionAnalysisResult,
   NutritionDataInput,
 } from 'src/nutrition/nutrition-calculation.service';
-import { NutritionService } from 'src/nutrition/nutrition.service';
 
 @Injectable()
 export class FoodAnalysisService {
@@ -13,7 +13,7 @@ export class FoodAnalysisService {
 
   constructor(
     private readonly foodRecognitionService: FoodRecognitionService,
-    private readonly nutritionService: NutritionService,
+    private readonly foodCatalogService: FoodCatalogService,
     private readonly nutritionCalculationService: NutritionCalculationService,
   ) {}
 
@@ -34,18 +34,16 @@ export class FoodAnalysisService {
       };
     }
 
-    // 2. Buscamos la nutrición en la USDA usando el query en inglés
+    // 2. Resolvemos cada alimento: caché (Supabase) o, si no está, USDA
     const foods = await Promise.all(
       identification.foods.map(async (food): Promise<NutritionDataInput> => {
-        const nutrition = await this.nutritionService.getNutritionData(
-          food.usdaQuery,
-        );
+        const match = await this.foodCatalogService.resolve(food.usdaQuery);
 
         return {
           name: food.name,
           estimatedGrams: food.estimatedGrams,
           confidence: food.confidence,
-          nutrition,
+          nutrition: match ? [match] : [],
         };
       }),
     );

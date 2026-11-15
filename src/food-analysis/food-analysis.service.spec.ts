@@ -1,27 +1,26 @@
 import { FoodAnalysisService } from './food-analysis.service';
 import { IdentifiedFood } from 'src/food-recognition/dto/food-identification.dto';
-import { FoodSearchResult } from 'src/nutrition/dto/nutrition-values.dto';
 
 describe('FoodAnalysisService', () => {
   let service: FoodAnalysisService;
   let recognitionService: { identifyFoods: jest.Mock };
-  let nutritionService: { getNutritionData: jest.Mock };
+  let foodCatalogService: { resolve: jest.Mock };
   let calculationService: { calculateNutrition: jest.Mock };
 
   beforeEach(() => {
     jest.clearAllMocks();
     recognitionService = { identifyFoods: jest.fn() };
-    nutritionService = { getNutritionData: jest.fn() };
+    foodCatalogService = { resolve: jest.fn() };
     calculationService = { calculateNutrition: jest.fn() };
 
     service = new FoodAnalysisService(
       recognitionService as never,
-      nutritionService as never,
+      foodCatalogService as never,
       calculationService,
     );
   });
 
-  it('orquesta: identifica -> busca en USDA -> calcula', async () => {
+  it('orquesta: identifica -> resuelve en el catálogo -> calcula', async () => {
     const identified: IdentifiedFood[] = [
       {
         name: 'Patata',
@@ -32,23 +31,19 @@ describe('FoodAnalysisService', () => {
     ];
 
     recognitionService.identifyFoods.mockResolvedValue({ foods: identified });
-    nutritionService.getNutritionData.mockResolvedValue([
-      {
-        fdcId: 1,
-        name: 'potato roasted',
-        calories: 149,
-        protein: 2,
-        carbohydrates: 30,
-        fat: 1,
-      } as FoodSearchResult,
-    ]);
+    foodCatalogService.resolve.mockResolvedValue({
+      fdcId: 1,
+      name: 'potato roasted',
+      calories: 149,
+      protein: 2,
+      carbohydrates: 30,
+      fat: 1,
+    });
 
     await service.analyzeFood('user-1', Buffer.from('img'));
 
     expect(recognitionService.identifyFoods).toHaveBeenCalled();
-    expect(nutritionService.getNutritionData).toHaveBeenCalledWith(
-      'roasted potato',
-    );
+    expect(foodCatalogService.resolve).toHaveBeenCalledWith('roasted potato');
     expect(calculationService.calculateNutrition).toHaveBeenCalledWith({
       foods: [
         {
@@ -70,12 +65,29 @@ describe('FoodAnalysisService', () => {
     });
   });
 
-  it('no consulta USDA si Gemini no identifica nada', async () => {
+  it('no consulta el catálogo si Gemini no identifica nada', async () => {
     recognitionService.identifyFoods.mockResolvedValue({ foods: [] });
 
     const result = await service.analyzeFood('user-1', Buffer.from('img'));
 
-    expect(nutritionService.getNutritionData).not.toHaveBeenCalled();
+    expect(foodCatalogService.resolve).not.toHaveBeenCalled();
     expect(result.totals.calories).toBe(0);
+  });
+
+  it('pasa nutrition vacío si el catálogo no encuentra el alimento', async () => {
+    recognitionService.identifyFoods.mockResolvedValue({
+      foods: [
+        { name: 'Cosa', usdaQuery: 'xyz', estimatedGrams: 50, confidence: 0.3 },
+      ],
+    });
+    foodCatalogService.resolve.mockResolvedValue(null);
+
+    await service.analyzeFood('user-1', Buffer.from('img'));
+
+    expect(calculationService.calculateNutrition).toHaveBeenCalledWith({
+      foods: [
+        { name: 'Cosa', estimatedGrams: 50, confidence: 0.3, nutrition: [] },
+      ],
+    });
   });
 });
