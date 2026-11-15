@@ -2,6 +2,8 @@
 export interface UsdaNutrient {
   nutrientName: string;
   value: number;
+  /** Unidad del valor: 'KCAL', 'kJ', 'G', 'MG'... */
+  unitName?: string;
 }
 
 /** Alimento dentro de la respuesta de búsqueda de USDA */

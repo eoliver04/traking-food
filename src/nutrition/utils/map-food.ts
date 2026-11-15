@@ -1,21 +1,44 @@
 import {
   FoodSearchResult,
+  UsdaNutrient,
   UsdaSearchFood,
 } from 'src/nutrition/dto/nutrition-values.dto';
 
+/** Factor de conversión de kilojulios a kilocalorías */
+const KJ_PER_KCAL = 4.184;
+
+const unitOf = (nutrient: UsdaNutrient): string =>
+  (nutrient.unitName ?? '').toUpperCase();
+
+/**
+ * La USDA devuelve dos nutrientes llamados "Energy" por alimento: uno en
+ * kcal y otro en kJ, en orden arbitrario. Hay que elegir el de kcal
+ * explícitamente; si solo viene en kJ, se convierte.
+ */
+export function getEnergyKcal(nutrients: UsdaNutrient[]): number | null {
+  const energies = nutrients.filter((n) => n.nutrientName === 'Energy');
+  if (energies.length === 0) return null;
+
+  const kcal = energies.find((n) => unitOf(n) === 'KCAL');
+  if (kcal) return kcal.value;
+
+  const kj = energies.find((n) => unitOf(n) === 'KJ');
+  if (kj) return Math.round((kj.value / KJ_PER_KCAL) * 10) / 10;
+
+  // Sin unidad (fixtures o datos antiguos): se asume kcal
+  return energies[0].value;
+}
+
 export function mapFood(food: UsdaSearchFood): FoodSearchResult {
-  const getNutrient = (name: string): number | null => {
-    return (
-      food.foodNutrients?.find(
-        (nutrient: { nutrientName: string }) => nutrient.nutrientName === name,
-      )?.value ?? null
-    );
-  };
+  const nutrients = food.foodNutrients ?? [];
+
+  const getNutrient = (name: string): number | null =>
+    nutrients.find((nutrient) => nutrient.nutrientName === name)?.value ?? null;
 
   return {
     fdcId: food.fdcId,
     name: food.description,
-    calories: getNutrient('Energy'),
+    calories: getEnergyKcal(nutrients),
     protein: getNutrient('Protein'),
     carbohydrates: getNutrient('Carbohydrate, by difference'),
     fat: getNutrient('Total lipid (fat)'),
