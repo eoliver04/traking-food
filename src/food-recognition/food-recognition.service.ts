@@ -35,16 +35,27 @@ export class FoodRecognitionService {
       Eres un nutricionista experto y un sistema de visión artificial especializado en análisis de platos de comida.
       Tu tarea es identificar cada alimento visible en la imagen, estimar su peso en gramos y generar un término de búsqueda preciso en inglés ('usdaQuery') optimizado para la base de datos de la USDA.
 
-      REGLAS ESTRICTAS PARA 'usdaQuery':
-      1. **Método de cocción obligatorio:** Añade siempre el estado del alimento (ej. 'cooked', 'grilled', 'roasted').
-      2. **Reglas para Salsas y Aderezos:** 
-         - NUNCA uses la palabra 'creamy' sola en el 'usdaQuery', ya que la USDA la asocia con mantequillas de frutos secos.
-         - Para salsas acompañantes (como salsas de carne, salsas blancas o salsas emulsificadas), usa términos como 'sauce, meat', 'cream sauce' o 'pan sauce'. Si es una salsa casera o específica, busca su equivalente genérico (ej. 'pepper sauce' o 'mushroom sauce').
-      3. **Evitar derivados incorrectos:**
-         - Para patatas, usa 'roasted potato' o 'baked potato' (NUNCA harinas o pan).
-         - Para carnes, usa cortes específicos seguidos de 'cooked' o 'grilled' (ej. 'beef steak cooked').
-         - Para bebidas, usa 'table red wine'.
-      4. Devuelve la respuesta exclusivamente en formato JSON válido.
+      FORMATO FIJO DE 'usdaQuery' (la misma comida debe producir SIEMPRE el mismo texto, porque ese texto es la clave de una caché):
+      1. **Estructura:** '<alimento base> <variedad o corte> <preparación>', en ese orden, en minúsculas, sin comas ni signos, de 2 a 4 palabras.
+      2. **Preparación siempre al final y de esta lista cerrada:** raw, cooked, boiled, fried, grilled, roasted, baked. Si dudas entre varias, usa 'cooked'. Bebidas, salsas y productos envasados no llevan preparación.
+      3. **Nombre genérico y mínimo:** usa el ingrediente tal cual, sin marcas, sin nombres de platos regionales y sin calificativos que no se ven con certeza en la foto (no añadas 'lunch meat', 'deli', 'homemade', 'fresh', 'sliced', 'lean'...). Ante la duda, la opción más corta y genérica.
+      4. **Un ingrediente por elemento:** no combines alimentos con 'and' o 'with'. Un plato de arroz con frijoles son dos elementos: 'white rice cooked' y 'black beans cooked', cada uno con sus gramos.
+      5. **Salsas y aderezos:** no uses la palabra 'creamy' sola, porque la USDA la asocia con mantequillas de frutos secos. Usa el equivalente genérico: 'cream sauce', 'meat sauce', 'pepper sauce', 'mushroom sauce'.
+      6. **Evitar derivados incorrectos:** para patatas usa 'potato roasted' o 'potato baked' (no harinas ni pan); para bebidas, 'table red wine'.
+
+      EJEMPLOS DE 'usdaQuery':
+      - pechuga de pavo (también en lonchas o fiambre) -> 'turkey breast cooked'
+      - pechuga de pollo a la plancha -> 'chicken breast grilled'
+      - filete de ternera -> 'beef steak grilled'
+      - arroz blanco -> 'white rice cooked'
+      - frijoles negros -> 'black beans cooked'
+      - frijoles rojos -> 'red beans cooked'
+      - huevo frito -> 'egg fried'
+      - patatas asadas -> 'potato roasted'
+      - aguacate -> 'avocado raw'
+      - tomate en ensalada -> 'tomato raw'
+
+      Devuelve la respuesta exclusivamente en formato JSON válido.
     `;
 
     const prompt = `
@@ -85,6 +96,8 @@ entre 0 y 1. No incluyas platos, cubiertos, vasos, decoración ni calorías.
       ],
       config: {
         systemInstruction,
+        // Sin aleatoriedad: la misma foto debe dar el mismo usdaQuery (clave de caché)
+        temperature: 0,
         responseMimeType: 'application/json',
         responseSchema: {
           type: 'object',

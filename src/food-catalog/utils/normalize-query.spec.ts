@@ -7,12 +7,18 @@ describe('normalizeQuery', () => {
     ['Avocado, raw', 'avocado raw'],
     ['egg   omelet', 'egg omelet'],
     ['Jalapeño', 'jalapeno'],
-    ['bread (whole-wheat)', 'bread whole wheat'],
-    ['milk 2%', 'milk 2'],
+    ['bread (whole-wheat)', 'bread wheat whole'],
+    ['milk 2%', '2 milk'],
     ['', ''],
     ['  ,;  ', ''],
   ])('%p -> %p', (input, expected) => {
     expect(normalizeQuery(input)).toBe(expected);
+  });
+
+  it('gives the same key regardless of word order', () => {
+    expect(normalizeQuery('cooked red beans')).toBe(
+      normalizeQuery('red beans cooked'),
+    );
   });
 
   it('gives the same key for different spellings of the same query', () => {

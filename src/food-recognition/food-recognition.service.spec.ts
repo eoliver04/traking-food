@@ -71,6 +71,13 @@ describe('FoodRecognitionService', () => {
       expect.objectContaining({ model: 'gemini-3.5-flash-lite' }),
     );
 
+    // Sin aleatoriedad, para que la misma foto dé el mismo usdaQuery
+    expect(generateContentMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({ temperature: 0 }) as unknown,
+      }),
+    );
+
     // 1er item clamped: gramos 2000, confianza 1
     expect(result.foods[0]).toMatchObject({
       name: 'Patata',
