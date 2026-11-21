@@ -78,6 +78,20 @@ describe('FoodCatalogService', () => {
     jest.useRealTimers();
   });
 
+  describe('getFood', () => {
+    it('devuelve el alimento cacheado sin consultar la USDA', async () => {
+      repository.findFood.mockResolvedValue(cachedFood);
+
+      expect(await service.getFood(171705)).toEqual(usdaAvocado);
+      expect(repository.findFood).toHaveBeenCalledWith(171705);
+      expect(nutritionService.getNutritionData).not.toHaveBeenCalled();
+    });
+
+    it('devuelve null si el alimento no está en el catálogo', async () => {
+      expect(await service.getFood(1)).toBeNull();
+    });
+  });
+
   describe('query vacía', () => {
     it.each(['', '   ', ' ,; '])(
       'devuelve null sin tocar caché ni USDA para %p',

@@ -33,6 +33,12 @@ export class FoodCatalogService {
     return food;
   }
 
+  /** Alimento ya cacheado en `foods`, o null. No consulta la USDA. */
+  async getFood(fdcId: number): Promise<FoodSearchResult | null> {
+    const food = await this.repository.findFood(fdcId);
+    return food ? toResult(food) : null;
+  }
+
   private async readCache(key: string): Promise<FoodSearchResult | null> {
     try {
       const entry = await this.repository.findQuery(key);

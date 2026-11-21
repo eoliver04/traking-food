@@ -12,7 +12,10 @@ async function bootstrap() {
   // nativos (Expo Go, app compilada) no envían Origin y no les afecta.
   const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGINS);
   if (corsOrigins.length > 0) {
-    app.enableCors({ origin: corsOrigins, methods: ['GET', 'POST'] });
+    app.enableCors({
+      origin: corsOrigins,
+      methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    });
     logger.log(`CORS enabled for: ${corsOrigins.join(', ')}`);
   } else {
     logger.log('CORS disabled (CORS_ORIGINS not set)');

@@ -11,6 +11,8 @@ import { NutritionModule } from './nutrition/nutrition.module';
 import { FoodAnalysisModule } from './food-analysis/food-analysis.module';
 import { SupabaseModule } from './supabase/supabase.module';
 import { AuthModule } from './auth/auth.module';
+import { MealsModule } from './meals/meals.module';
+import { ProfilesModule } from './profiles/profiles.module';
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { AuthModule } from './auth/auth.module';
     FoodRecognitionModule,
     NutritionModule,
     FoodAnalysisModule,
+    MealsModule,
+    ProfilesModule,
   ],
   controllers: [AppController],
   providers: [

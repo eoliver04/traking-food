@@ -17,7 +17,8 @@ export class FoodAnalysisService {
     private readonly nutritionCalculationService: NutritionCalculationService,
   ) {}
 
-  // `_userId` se usará para guardar la comida en el historial (módulo meals)
+  // El análisis no guarda nada: la comida se guarda después con POST /meals,
+  // cuando el usuario confirma los gramos.
   async analyzeFood(
     _userId: string,
     imageBuffer: Buffer,
