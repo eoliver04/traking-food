@@ -33,7 +33,9 @@ async function bootstrap() {
   });
 
   const port = Number(process.env.PORT ?? 3000);
-  await app.listen(port, '0.0.0.0');
-  logger.log(`Listening on http://0.0.0.0:${port}`);
+  // Amplify inyecta HOST y PORT; en local se mantiene 0.0.0.0:3000.
+  const host = process.env.HOST ?? '0.0.0.0';
+  await app.listen(port, host);
+  logger.log(`Listening on http://${host}:${port}`);
 }
 void bootstrap();

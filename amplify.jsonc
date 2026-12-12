@@ -1,0 +1,9 @@
+{
+  "name": "traking-food",
+  "deploy": {
+    "install": "npm ci",
+    // El adapter ejecuta antes `npm run build` (nest build) y empaqueta dist/main.js
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/main.js",
+    "output_directory": ".amplify"
+  }
+}
