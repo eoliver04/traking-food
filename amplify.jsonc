@@ -2,8 +2,9 @@
   "name": "traking-food",
   "deploy": {
     "install": "npm ci",
-    // El adapter ejecuta antes `npm run build` (nest build) y empaqueta dist/main.js
-    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/main.js",
+    // El runtime de Amplify desactiva require() de módulos ES y NestJS 12 es ESM:
+    // se despliega el bundle ESM (ver scripts/build-esm.mjs), no dist/main.js.
+    "build": "npm run build:esm && npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist-esm/server.mjs",
     "output_directory": ".amplify"
   }
 }

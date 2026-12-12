@@ -1,0 +1,12 @@
+{
+  // Build ESM para Amplify: su runtime de Node desactiva require() de módulos ES
+  // y NestJS 12 es ESM. Se empaqueta después con esbuild (ver build:esm).
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "outDir": "./dist-esm",
+    "incremental": false,
+    "declaration": false
+  }
+}
