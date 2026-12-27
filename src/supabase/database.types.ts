@@ -14,6 +14,30 @@ export type Database = {
   };
   public: {
     Tables: {
+      food_aliases: {
+        Row: {
+          created_at: string;
+          display_name: string;
+          is_beverage: boolean;
+          name_normalized: string;
+          usda_query: string;
+        };
+        Insert: {
+          created_at?: string;
+          display_name: string;
+          is_beverage?: boolean;
+          name_normalized: string;
+          usda_query: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string;
+          is_beverage?: boolean;
+          name_normalized?: string;
+          usda_query?: string;
+        };
+        Relationships: [];
+      };
       food_queries: {
         Row: {
           candidates: Json;

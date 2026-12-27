@@ -188,6 +188,20 @@ export function scoreCandidates(
 }
 
 /**
+ * Parte del alimento buscado (sin contar la preparación) que aparece en la
+ * descripción de la USDA, de 0 a 1. Con 0 el alimento elegido no tiene nada
+ * que ver con lo que se pidió.
+ */
+export function matchCoverage(query: string, foodName: string): number {
+  const core = tokenize(query).filter(
+    (t) => !STOP_WORDS.has(t) && !PREPARATIONS.has(t),
+  );
+  if (core.length === 0) return 1;
+  const words = new Set(tokenize(foodName));
+  return core.filter((t) => words.has(t)).length / core.length;
+}
+
+/**
  * Elige el candidato con mejor puntuación. A igualdad gana el primero, que
  * es el orden de relevancia de la USDA.
  */

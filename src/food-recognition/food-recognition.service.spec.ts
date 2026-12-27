@@ -96,4 +96,41 @@ describe('FoodRecognitionService', () => {
       'Gemini returned an empty response',
     );
   });
+
+  describe('describeFood', () => {
+    it('traduce un nombre a usdaQuery sin enviar imagen', async () => {
+      generateContentMock.mockResolvedValue({
+        text: JSON.stringify({
+          isFood: true,
+          usdaQuery: ' banana raw ',
+          isBeverage: false,
+        }),
+      });
+
+      expect(await service.describeFood('plátano')).toEqual({
+        usdaQuery: 'banana raw',
+        isBeverage: false,
+      });
+      expect(generateContentMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          contents: [
+            { role: 'user', parts: [{ text: 'Alimento: "plátano"' }] },
+          ],
+          config: expect.objectContaining({ temperature: 0 }) as unknown,
+        }),
+      );
+    });
+
+    it('devuelve null si no es un alimento', async () => {
+      generateContentMock.mockResolvedValue({
+        text: JSON.stringify({
+          isFood: false,
+          usdaQuery: '',
+          isBeverage: false,
+        }),
+      });
+
+      expect(await service.describeFood('destornillador')).toBeNull();
+    });
+  });
 });

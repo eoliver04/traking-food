@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { FoodCatalogService } from 'src/food-catalog/food-catalog.service';
 import { FoodRecognitionService } from 'src/food-recognition/food-recognition.service';
+import { FoodsService, KnownFood } from 'src/foods/foods.service';
 import {
   NutritionCalculationService,
   NutritionAnalysisResult,
@@ -15,6 +16,7 @@ export class FoodAnalysisService {
     private readonly foodRecognitionService: FoodRecognitionService,
     private readonly foodCatalogService: FoodCatalogService,
     private readonly nutritionCalculationService: NutritionCalculationService,
+    private readonly foodsService: FoodsService,
   ) {}
 
   // El análisis no guarda nada: la comida se guarda después con POST /meals,
@@ -36,11 +38,20 @@ export class FoodAnalysisService {
     }
 
     // 2. Resolvemos cada alimento: caché (Supabase) o, si no está, USDA
+    const known: KnownFood[] = [];
     const foods = await Promise.all(
       identification.foods.map(async (food): Promise<NutritionDataInput> => {
         const match = await this.foodCatalogService.resolve(food.usdaQuery, {
           isBeverage: food.isBeverage,
         });
+
+        if (match) {
+          known.push({
+            name: food.name,
+            usdaQuery: food.usdaQuery,
+            isBeverage: food.isBeverage === true,
+          });
+        }
 
         return {
           name: food.name,
@@ -50,6 +61,10 @@ export class FoodAnalysisService {
         };
       }),
     );
+
+    // Los nombres reconocidos quedan apuntados para poder añadirlos a mano
+    // más adelante sin volver a preguntar a Gemini.
+    await this.foodsService.remember(known);
 
     // 3. Calculamos los nutrientes según los gramos estimados
     return this.nutritionCalculationService.calculateNutrition({ foods });

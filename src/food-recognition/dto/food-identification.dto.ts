@@ -14,3 +14,9 @@ export interface IdentifiedFood {
 export interface FoodIdentification {
   foods: IdentifiedFood[];
 }
+
+/** Alimento escrito a mano, traducido a un término de búsqueda de la USDA */
+export interface FoodDescription {
+  usdaQuery: string;
+  isBeverage: boolean;
+}

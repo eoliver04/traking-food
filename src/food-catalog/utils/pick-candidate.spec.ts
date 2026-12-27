@@ -1,5 +1,5 @@
 import type { FoodCandidate } from 'src/nutrition/dto/nutrition-values.dto';
-import { pickBestCandidate } from './pick-candidate';
+import { matchCoverage, pickBestCandidate } from './pick-candidate';
 
 const candidate = (
   fdcId: number,
@@ -206,5 +206,16 @@ describe('pickBestCandidate', () => {
       ),
     ];
     expect(pickBestCandidate('tomato raw', tied)?.fdcId).toBe(1);
+  });
+});
+
+describe('matchCoverage', () => {
+  it.each([
+    ['banana raw', 'Bananas, raw', 1],
+    ['cereal oats cooked', 'Cereals, oats, regular and quick, cooked', 1],
+    ['screwdriver cocktail', 'Beverages, Cranberry juice cocktail', 0.5],
+    ['croquette fried', 'Tofu, fried', 0],
+  ])('"%s" frente a "%s" = %d', (query, name, expected) => {
+    expect(matchCoverage(query, name)).toBe(expected);
   });
 });

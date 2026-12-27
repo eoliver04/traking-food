@@ -6,17 +6,20 @@ describe('FoodAnalysisService', () => {
   let recognitionService: { identifyFoods: jest.Mock };
   let foodCatalogService: { resolve: jest.Mock };
   let calculationService: { calculateNutrition: jest.Mock };
+  let foodsService: { remember: jest.Mock };
 
   beforeEach(() => {
     jest.clearAllMocks();
     recognitionService = { identifyFoods: jest.fn() };
     foodCatalogService = { resolve: jest.fn() };
     calculationService = { calculateNutrition: jest.fn() };
+    foodsService = { remember: jest.fn().mockResolvedValue(undefined) };
 
     service = new FoodAnalysisService(
       recognitionService as never,
       foodCatalogService as never,
       calculationService,
+      foodsService as never,
     );
   });
 
@@ -46,6 +49,10 @@ describe('FoodAnalysisService', () => {
     expect(foodCatalogService.resolve).toHaveBeenCalledWith('roasted potato', {
       isBeverage: undefined,
     });
+    // El nombre reconocido queda apuntado para añadirlo a mano después
+    expect(foodsService.remember).toHaveBeenCalledWith([
+      { name: 'Patata', usdaQuery: 'roasted potato', isBeverage: false },
+    ]);
     expect(calculationService.calculateNutrition).toHaveBeenCalledWith({
       foods: [
         {

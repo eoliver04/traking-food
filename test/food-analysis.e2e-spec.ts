@@ -7,6 +7,8 @@ import { AppModule } from '../src/app.module';
 import { JwtAuthGuard } from 'src/auth/jwt-auth.guard';
 import { FakeJwtAuthGuard } from './fake-jwt-auth.guard';
 import { FakeFoodCatalogRepository } from './fake-food-catalog.repository';
+import { FakeFoodsRepository } from './fake-foods.repository';
+import { FoodsRepository } from 'src/foods/foods.repository';
 import { FoodCatalogRepository } from 'src/food-catalog/food-catalog.repository';
 import { FoodRecognitionService } from 'src/food-recognition/food-recognition.service';
 import { FoodIdentification } from 'src/food-recognition/dto/food-identification.dto';
@@ -25,6 +27,7 @@ import { NutritionAnalysisResult } from 'src/nutrition/nutrition-calculation.ser
 describe('FoodAnalysisController (e2e)', () => {
   let app: INestApplication<App>;
   let identifyFoodsMock: jest.Mock;
+  let foodAliases: FakeFoodsRepository;
 
   const realFetch = globalThis.fetch;
   let usdaFetchMock: jest.Mock;
@@ -106,6 +109,7 @@ describe('FoodAnalysisController (e2e)', () => {
   });
 
   beforeEach(async () => {
+    foodAliases = new FakeFoodsRepository();
     // App nueva por test => storage del rate limiter fresco
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -114,6 +118,8 @@ describe('FoodAnalysisController (e2e)', () => {
       .useClass(FakeJwtAuthGuard)
       .overrideProvider(FoodCatalogRepository)
       .useValue(new FakeFoodCatalogRepository())
+      .overrideProvider(FoodsRepository)
+      .useValue(foodAliases)
       .overrideProvider(FoodRecognitionService)
       .useValue({ identifyFoods: identifyFoodsMock })
       .compile();
@@ -159,6 +165,14 @@ describe('FoodAnalysisController (e2e)', () => {
         contentType: 'image/jpeg',
       })
       .expect(200);
+
+    // Los nombres reconocidos quedan apuntados para añadirlos a mano después
+    expect(foodAliases.aliases.get('pechuga de pollo')).toMatchObject({
+      display_name: 'Pechuga de pollo',
+      usda_query: 'chicken cooked',
+      is_beverage: false,
+    });
+    expect(foodAliases.aliases.has('arroz')).toBe(true);
 
     // Se consultó USDA por cada alimento
     const usdaQueries = (usdaFetchMock.mock.calls as unknown[][]).map(

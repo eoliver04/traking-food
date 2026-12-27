@@ -13,6 +13,7 @@ import { SupabaseModule } from './supabase/supabase.module';
 import { AuthModule } from './auth/auth.module';
 import { MealsModule } from './meals/meals.module';
 import { ProfilesModule } from './profiles/profiles.module';
+import { FoodsModule } from './foods/foods.module';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { ProfilesModule } from './profiles/profiles.module';
     FoodAnalysisModule,
     MealsModule,
     ProfilesModule,
+    FoodsModule,
   ],
   controllers: [AppController],
   providers: [
