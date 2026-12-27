@@ -10,6 +10,8 @@ export interface UsdaNutrient {
 export interface UsdaSearchFood {
   fdcId: number;
   description: string;
+  /** Categoría de la USDA: 'Beverages', 'Sweets'... */
+  foodCategory?: string;
   foodNutrients?: UsdaNutrient[];
 }
 
@@ -21,4 +23,9 @@ export interface FoodSearchResult {
   protein: number | null;
   carbohydrates: number | null;
   fat: number | null;
+}
+
+/** Resultado de búsqueda con su categoría, para elegir el mejor candidato */
+export interface FoodCandidate extends FoodSearchResult {
+  category: string | null;
 }

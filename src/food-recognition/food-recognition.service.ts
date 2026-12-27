@@ -39,9 +39,11 @@ export class FoodRecognitionService {
       1. **Estructura:** '<alimento base> <variedad o corte> <preparación>', en ese orden, en minúsculas, sin comas ni signos, de 2 a 4 palabras.
       2. **Preparación siempre al final y de esta lista cerrada:** raw, cooked, boiled, fried, grilled, roasted, baked. Si dudas entre varias, usa 'cooked'. Bebidas, salsas y productos envasados no llevan preparación.
       3. **Nombre genérico y mínimo:** usa el ingrediente tal cual, sin marcas, sin nombres de platos regionales y sin calificativos que no se ven con certeza en la foto (no añadas 'lunch meat', 'deli', 'homemade', 'fresh', 'sliced', 'lean'...). Ante la duda, la opción más corta y genérica.
-      4. **Un ingrediente por elemento:** no combines alimentos con 'and' o 'with'. Un plato de arroz con frijoles son dos elementos: 'white rice cooked' y 'black beans cooked', cada uno con sus gramos.
+      4. **Un ingrediente por elemento:** no combines alimentos con 'and' o 'with'. Un plato de arroz con frijoles son dos elementos: 'white rice cooked' y 'black beans cooked', cada uno con sus gramos. Lo mismo con las bebidas mezcladas: un café con leche son dos elementos, 'coffee brewed' y 'milk whole', cada uno con sus gramos.
       5. **Salsas y aderezos:** no uses la palabra 'creamy' sola, porque la USDA la asocia con mantequillas de frutos secos. Usa el equivalente genérico: 'cream sauce', 'meat sauce', 'pepper sauce', 'mushroom sauce'.
       6. **Evitar derivados incorrectos:** para patatas usa 'potato roasted' o 'potato baked' (no harinas ni pan); para bebidas, 'table red wine'.
+      7. **Bebidas:** marca 'isBeverage' como true en todo lo que se bebe (café, té, leche, zumos, refrescos, agua, cerveza, vino, batidos) y false en lo demás. Sus gramos son los del líquido (1 ml ≈ 1 g), sin contar la taza o el vaso.
+      8. **Fruta concreta:** nombra cada fruta por separado ('strawberries raw', 'blueberries raw'); no uses 'mixed' ni 'assorted'.
 
       EJEMPLOS DE 'usdaQuery':
       - pechuga de pavo (también en lonchas o fiambre) -> 'turkey breast cooked'
@@ -54,6 +56,10 @@ export class FoodRecognitionService {
       - patatas asadas -> 'potato roasted'
       - aguacate -> 'avocado raw'
       - tomate en ensalada -> 'tomato raw'
+      - café solo o espresso -> 'coffee brewed'
+      - leche -> 'milk whole'
+      - zumo de naranja -> 'orange juice'
+      - agua -> 'water'
 
       Devuelve la respuesta exclusivamente en formato JSON válido.
     `;
@@ -66,7 +72,8 @@ Analiza la imagen y devuelve los alimentos visibles con esta estructura exacta:
       "name": "Nombre del alimento en español",
       "usdaQuery": "término de búsqueda en inglés para USDA",
       "estimatedGrams": 0,
-      "confidence": 0.0
+      "confidence": 0.0,
+      "isBeverage": false
     }
   ]
 }
@@ -111,8 +118,15 @@ entre 0 y 1. No incluyas platos, cubiertos, vasos, decoración ni calorías.
                   usdaQuery: { type: 'string' },
                   estimatedGrams: { type: 'number' },
                   confidence: { type: 'number' },
+                  isBeverage: { type: 'boolean' },
                 },
-                required: ['name', 'usdaQuery', 'estimatedGrams', 'confidence'],
+                required: [
+                  'name',
+                  'usdaQuery',
+                  'estimatedGrams',
+                  'confidence',
+                  'isBeverage',
+                ],
               },
             },
           },
@@ -137,6 +151,8 @@ entre 0 y 1. No incluyas platos, cubiertos, vasos, decoración ni calorías.
           usdaQuery: food.usdaQuery,
           estimatedGrams: clamp(food.estimatedGrams ?? 0, 0, MAX_GRAMS),
           confidence: clamp(food.confidence ?? 0, 0, 1),
+          isBeverage:
+            typeof food.isBeverage === 'boolean' ? food.isBeverage : undefined,
         };
       })
       .filter(

@@ -31,6 +31,32 @@ describe('getEnergyKcal', () => {
     expect(getEnergyKcal([{ nutrientName: 'Energy', value: 150 }])).toBe(150);
   });
 
+  it('usa la energía de Atwater de los alimentos Foundation', () => {
+    expect(
+      getEnergyKcal([
+        {
+          nutrientName: 'Energy (Atwater General Factors)',
+          value: 626,
+          unitName: 'KCAL',
+        },
+        {
+          nutrientName: 'Energy (Atwater Specific Factors)',
+          value: 579,
+          unitName: 'KCAL',
+        },
+      ]),
+    ).toBe(579);
+    expect(
+      getEnergyKcal([
+        {
+          nutrientName: 'Energy (Atwater General Factors)',
+          value: 626,
+          unitName: 'KCAL',
+        },
+      ]),
+    ).toBe(626);
+  });
+
   it('devuelve null si no hay Energy', () => {
     expect(
       getEnergyKcal([{ nutrientName: 'Protein', unitName: 'G', value: 5 }]),

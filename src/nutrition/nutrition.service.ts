@@ -1,11 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { FoodSearchResult, UsdaSearchFood } from './dto/nutrition-values.dto';
+import {
+  FoodCandidate,
+  FoodSearchResult,
+  UsdaSearchFood,
+} from './dto/nutrition-values.dto';
 import { mapFood } from './utils/map-food';
 
 const USDA_BASE_URL = 'https://api.nal.usda.gov/fdc/v1/foods/search';
 const REQUEST_TIMEOUT_MS = 10_000;
 const PAGE_SIZE = 3;
+/** Candidatos entre los que se elige al resolver un alimento */
+const CANDIDATE_PAGE_SIZE = 8;
 
 @Injectable()
 export class NutritionService {
@@ -14,6 +20,26 @@ export class NutritionService {
   constructor(private readonly configService: ConfigService) {}
 
   async getNutritionData(queryInEnglish: string): Promise<FoodSearchResult[]> {
+    const foods = await this.searchWithFallback(queryInEnglish, PAGE_SIZE);
+    return foods.map(mapFood);
+  }
+
+  /** Como getNutritionData, pero con más resultados y su categoría USDA. */
+  async getCandidates(queryInEnglish: string): Promise<FoodCandidate[]> {
+    const foods = await this.searchWithFallback(
+      queryInEnglish,
+      CANDIDATE_PAGE_SIZE,
+    );
+    return foods.map((food) => ({
+      ...mapFood(food),
+      category: food.foodCategory ?? null,
+    }));
+  }
+
+  private async searchWithFallback(
+    queryInEnglish: string,
+    pageSize: number,
+  ): Promise<UsdaSearchFood[]> {
     if (
       !queryInEnglish ||
       queryInEnglish.trim() === '' ||
@@ -26,11 +52,16 @@ export class NutritionService {
     const apiKey = this.configService.getOrThrow<string>('FOOD_API');
 
     // 1. Intento estricto (alimentos base no procesados)
-    let results = await this.search(cleanQuery, apiKey, 'Foundation,SR Legacy');
+    let results = await this.search(
+      cleanQuery,
+      apiKey,
+      pageSize,
+      'Foundation,SR Legacy',
+    );
 
     // 2. Fallback: Si no encuentra nada, busca en todas las categorías de USDA
     if (results.length === 0) {
-      results = await this.search(cleanQuery, apiKey);
+      results = await this.search(cleanQuery, apiKey, pageSize);
     }
 
     if (results.length === 0) {
@@ -43,12 +74,13 @@ export class NutritionService {
   private async search(
     query: string,
     apiKey: string,
+    pageSize: number,
     dataType?: string,
-  ): Promise<FoodSearchResult[]> {
+  ): Promise<UsdaSearchFood[]> {
     const params = new URLSearchParams({
       query,
       api_key: apiKey,
-      pageSize: String(PAGE_SIZE),
+      pageSize: String(pageSize),
     });
     if (dataType) {
       params.set('dataType', dataType);
@@ -83,6 +115,6 @@ export class NutritionService {
       return [];
     }
 
-    return (data.foods ?? []).map(mapFood);
+    return data.foods ?? [];
   }
 }

@@ -38,7 +38,9 @@ export class FoodAnalysisService {
     // 2. Resolvemos cada alimento: caché (Supabase) o, si no está, USDA
     const foods = await Promise.all(
       identification.foods.map(async (food): Promise<NutritionDataInput> => {
-        const match = await this.foodCatalogService.resolve(food.usdaQuery);
+        const match = await this.foodCatalogService.resolve(food.usdaQuery, {
+          isBeverage: food.isBeverage,
+        });
 
         return {
           name: food.name,

@@ -43,7 +43,9 @@ describe('FoodAnalysisService', () => {
     await service.analyzeFood('user-1', Buffer.from('img'));
 
     expect(recognitionService.identifyFoods).toHaveBeenCalled();
-    expect(foodCatalogService.resolve).toHaveBeenCalledWith('roasted potato');
+    expect(foodCatalogService.resolve).toHaveBeenCalledWith('roasted potato', {
+      isBeverage: undefined,
+    });
     expect(calculationService.calculateNutrition).toHaveBeenCalledWith({
       foods: [
         {

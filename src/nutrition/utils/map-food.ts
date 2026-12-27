@@ -17,7 +17,18 @@ const unitOf = (nutrient: UsdaNutrient): string =>
  */
 export function getEnergyKcal(nutrients: UsdaNutrient[]): number | null {
   const energies = nutrients.filter((n) => n.nutrientName === 'Energy');
-  if (energies.length === 0) return null;
+  if (energies.length === 0) {
+    // Los alimentos "Foundation" no traen "Energy": la dan calculada con
+    // factores de Atwater. Los específicos del alimento son los más precisos.
+    const atwater =
+      nutrients.find(
+        (n) => n.nutrientName === 'Energy (Atwater Specific Factors)',
+      ) ??
+      nutrients.find(
+        (n) => n.nutrientName === 'Energy (Atwater General Factors)',
+      );
+    return atwater?.value ?? null;
+  }
 
   const kcal = energies.find((n) => unitOf(n) === 'KCAL');
   if (kcal) return kcal.value;
@@ -40,7 +51,9 @@ export function mapFood(food: UsdaSearchFood): FoodSearchResult {
     name: food.description,
     calories: getEnergyKcal(nutrients),
     protein: getNutrient('Protein'),
-    carbohydrates: getNutrient('Carbohydrate, by difference'),
+    carbohydrates:
+      getNutrient('Carbohydrate, by difference') ??
+      getNutrient('Carbohydrate, by summation'),
     fat: getNutrient('Total lipid (fat)'),
   };
 }

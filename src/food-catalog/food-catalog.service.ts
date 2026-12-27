@@ -3,6 +3,7 @@ import type { FoodSearchResult } from 'src/nutrition/dto/nutrition-values.dto';
 import { NutritionService } from 'src/nutrition/nutrition.service';
 import { FoodCatalogRepository, FoodRow } from './food-catalog.repository';
 import { normalizeQuery } from './utils/normalize-query';
+import { pickBestCandidate, PickOptions } from './utils/pick-candidate';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Caducidad de una búsqueda resuelta */
@@ -18,15 +19,21 @@ export class FoodCatalogService {
   ) {}
 
   /** Devuelve el alimento para una query: de la caché si existe, si no de la USDA. */
-  async resolve(query: string): Promise<FoodSearchResult | null> {
+  async resolve(
+    query: string,
+    options: PickOptions = {},
+  ): Promise<FoodSearchResult | null> {
     const key = normalizeQuery(query);
     if (!key) return null;
 
     const cached = await this.readCache(key);
     if (cached) return cached;
 
-    const results = await this.nutritionService.getNutritionData(query);
-    const food = results[0] ?? null;
+    // El primer resultado de la USDA no siempre es el alimento: se puntúan
+    // todos los candidatos y se queda el que mejor encaja con la búsqueda.
+    const results = await this.nutritionService.getCandidates(query);
+    const best = pickBestCandidate(query, results, options);
+    const food = best ? toSearchResult(best) : null;
     // Las búsquedas sin resultado no se cachean: NutritionService devuelve []
     // tanto si la USDA no encuentra nada como si está caída.
     if (food) await this.writeCache(key, food, results);
@@ -84,6 +91,15 @@ export class FoodCatalogService {
     }
   }
 }
+
+const toSearchResult = (food: FoodSearchResult): FoodSearchResult => ({
+  fdcId: food.fdcId,
+  name: food.name,
+  calories: food.calories,
+  protein: food.protein,
+  carbohydrates: food.carbohydrates,
+  fat: food.fat,
+});
 
 function toResult(row: FoodRow): FoodSearchResult {
   return {

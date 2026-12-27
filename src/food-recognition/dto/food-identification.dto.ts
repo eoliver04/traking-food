@@ -7,6 +7,8 @@ export interface IdentifiedFood {
   estimatedGrams: number;
   /** Confianza de la estimación (0-1) */
   confidence: number;
+  /** Es una bebida: ayuda a elegir el alimento correcto en la USDA */
+  isBeverage?: boolean;
 }
 
 export interface FoodIdentification {
