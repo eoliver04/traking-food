@@ -45,6 +45,8 @@ export class FoodRecognitionService {
       7. **Bebidas:** marca 'isBeverage' como true en todo lo que se bebe (café, té, leche, zumos, refrescos, agua, cerveza, vino, batidos) y false en lo demás. Sus gramos son los del líquido (1 ml ≈ 1 g), sin contar la taza o el vaso.
       8. **Fruta concreta:** nombra cada fruta por separado ('strawberries raw', 'blueberries raw'); no uses 'mixed' ni 'assorted'.
 
+      NOMBRE EN ESPAÑOL ('name'): el del ingrediente de ese elemento, no el del plato ni el de la mezcla. En un café con leche los dos elementos se llaman 'Café' y 'Leche', nunca 'Café con leche'.
+
       EJEMPLOS DE 'usdaQuery':
       - pechuga de pavo (también en lonchas o fiambre) -> 'turkey breast cooked'
       - pechuga de pollo a la plancha -> 'chicken breast grilled'
@@ -56,6 +58,7 @@ export class FoodRecognitionService {
       - patatas asadas -> 'potato roasted'
       - aguacate -> 'avocado raw'
       - tomate en ensalada -> 'tomato raw'
+      - gachas o porridge de avena -> 'cereal oats cooked'
       - café solo o espresso -> 'coffee brewed'
       - leche -> 'milk whole'
       - zumo de naranja -> 'orange juice'
